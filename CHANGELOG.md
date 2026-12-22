@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.9a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.9a1) (2026-12-22)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.8a1...1.0.9a1)
+
+**Merged pull requests:**
+
+- fix: set TCP\_NODELAY on every accepted websocket [\#106](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/106) ([goldyfruit](https://github.com/goldyfruit))
+
 ## [1.0.8a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.8a1) (2026-11-27)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.7a1...1.0.8a1)
@@ -344,10 +352,6 @@
 ## [0.0.2a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.0.2a1) (2024-12-29)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/0.0.1...0.0.2a1)
-
-**Merged pull requests:**
-
-- fix:dataclass [\#1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/1) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [0.0.1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.0.1) (2024-12-28)
 
