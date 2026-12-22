@@ -1,0 +1,137 @@
+"""``ask_alive`` over a real Tornado server: is the peer still there?
+
+A peer that reads its socket answers a ping by itself. A peer that is gone
+without a close, as after a Wi-Fi drop, leaves the socket open and answers
+nothing; a client that never reads stands in for it.
+"""
+import queue
+
+import pybase64
+import pytest
+import websocket as ws_client
+
+from hivemind_websocket_protocol import HiveMindTornadoWebSocket
+
+NEVER = 600.0  # a limit that no test reaches
+
+
+@pytest.fixture
+def connect(tornado_server, monkeypatch):
+    """Open a socket and return it with the connection the server made for it."""
+    opened = queue.Queue()
+    original_open = HiveMindTornadoWebSocket.open
+
+    def recording_open(self):
+        original_open(self)
+        opened.put(self.client)
+
+    monkeypatch.setattr(HiveMindTornadoWebSocket, "open", recording_open)
+    auth = pybase64.b64encode(
+        f"raw:{tornado_server.api_key}".encode()).decode("ascii")
+    sockets = []
+
+    def _connect():
+        sock = ws_client.create_connection(
+            f"{tornado_server.url}/?authorization={auth}", timeout=5)
+        sockets.append(sock)
+        return sock, opened.get(timeout=5)
+
+    yield _connect
+    for sock in sockets:
+        sock.shutdown()
+
+
+def _read_until_ping(sock):
+    """Read as a client does: this answers the ping with a pong."""
+    while sock.recv_data(control_frame=True)[0] != ws_client.ABNF.OPCODE_PING:
+        pass
+
+
+def _fence(delay=0.0):
+    """Wait until the IOLoop ran everything that was due before ``delay``."""
+    done = queue.Queue()
+    loop = HiveMindTornadoWebSocket.loop
+    loop.add_callback(lambda: loop.call_later(delay, done.put, True))
+    assert done.get(timeout=5)
+
+
+def test_a_peer_that_reads_is_alive(connect):
+    sock, client = connect()
+    answers = queue.Queue()
+
+    client.ask_alive(NEVER, answers.put)
+    _read_until_ping(sock)
+
+    assert answers.get(timeout=5) is True
+
+
+def test_a_silent_peer_is_not_alive(connect):
+    _sock, client = connect()
+    answers = queue.Queue()
+
+    client.ask_alive(0.05, answers.put)
+
+    assert answers.get(timeout=5) is False
+
+
+def test_a_question_has_one_answer(connect):
+    sock, client = connect()
+    answers = queue.Queue()
+
+    client.ask_alive(2.0, answers.put)
+    _read_until_ping(sock)
+    assert answers.get(timeout=5) is True
+    _fence(2.1)  # past the time limit of the question
+
+    assert answers.empty()
+
+
+def test_a_close_answers_at_once_and_after_the_core_knows(
+        connect, tornado_server, monkeypatch):
+    sock, client = connect()
+    events = queue.Queue()
+    disconnected = tornado_server.listener.handle_client_disconnected
+    monkeypatch.setattr(
+        tornado_server.listener, "handle_client_disconnected",
+        lambda c: (disconnected(c), events.put("core knows")))
+
+    client.ask_alive(NEVER, events.put)
+    _fence()
+    sock.shutdown()
+
+    assert events.get(timeout=5) == "core knows"
+    assert events.get(timeout=5) is False
+
+
+def test_a_closed_connection_is_not_alive(connect, tornado_server, monkeypatch):
+    sock, client = connect()
+    closed = queue.Queue()
+    disconnected = tornado_server.listener.handle_client_disconnected
+    monkeypatch.setattr(
+        tornado_server.listener, "handle_client_disconnected",
+        lambda c: (disconnected(c), closed.put(True)))
+    sock.shutdown()
+    assert closed.get(timeout=5)
+    answers = queue.Queue()
+
+    client.ask_alive(NEVER, answers.put)
+
+    assert answers.get(timeout=5) is False
+
+
+def test_two_questions_and_other_peers_do_not_wait(connect):
+    """One silent peer holds up nobody: the server serves the others while the
+    question to it is open."""
+    _silent, silent_client = connect()
+    first, second = queue.Queue(), queue.Queue()
+    silent_client.ask_alive(NEVER, first.put)
+    silent_client.ask_alive(0.05, second.put)
+
+    sock, client = connect()
+    answers = queue.Queue()
+    client.ask_alive(NEVER, answers.put)
+    _read_until_ping(sock)
+
+    assert answers.get(timeout=5) is True
+    assert second.get(timeout=5) is False
+    assert first.empty()

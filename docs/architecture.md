@@ -54,6 +54,14 @@ Decodes the raw WebSocket frame via `client.decode()`, then dispatches to
 Guards against connections that never completed `open()` (where `self.client`
 was never set), then calls `hm_protocol.handle_client_disconnected(client)`.
 
+### `ask_alive()`
+
+`hivemind-core` asks this question when a second connection of the same client arrives. The
+handler sends a WebSocket ping and returns at once. It calls `answer(True)` on the first pong,
+and `answer(False)` when no pong arrives inside `timeout` seconds or when the connection
+closes. `open()` gives the method to the core as `client.ask_alive`. The question does not
+close the connection: the core decides that.
+
 ## Authorization
 
 Clients connect with a URL query parameter:

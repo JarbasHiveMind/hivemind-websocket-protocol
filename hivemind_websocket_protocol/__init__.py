@@ -13,7 +13,7 @@ from collections import OrderedDict, deque
 from os import makedirs
 from os.path import exists, join
 from socket import gethostname
-from typing import Any, Deque, Dict, Optional, Tuple
+from typing import Any, Callable, Deque, Dict, Optional, Tuple
 
 import pybase64
 from hivemind_bus_client.message import HiveMessageType
@@ -444,6 +444,8 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
     hm_protocol = None
     source_ip: Optional[str] = None
     last_pong: Optional[float] = None
+    #: Open liveness questions on this connection, see ``ask_alive``.
+    _liveness_answers: Tuple[Callable[[bool], None], ...] = ()
     _sync_lock = threading.Lock()
     _last_sync_ts = 0.0
     _last_sync_error: Optional[Exception] = None
@@ -641,8 +643,38 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
             cls._unauth_rejection_by_ip[peer] = now
             return True
 
+    def ask_alive(self, timeout: float, answer: Callable[[bool], None]) -> None:
+        """Ask the peer for a sign of life, without blocking.
+
+        Pings the peer and calls ``answer(True)`` on the IOLoop when a pong
+        arrives. Calls ``answer(False)`` when none arrives in ``timeout``
+        seconds, or when the connection is closed. ``answer`` is called
+        exactly once. Safe to call from any thread.
+        """
+        self.loop.add_callback(self._ping_for_answer, timeout, answer)
+
+    def _ping_for_answer(self, timeout: float,
+                         answer: Callable[[bool], None]) -> None:
+        try:
+            self.ping()
+        except WebSocketClosedError:
+            answer(False)
+            return
+        self._liveness_answers += (answer,)
+        self.loop.call_later(timeout, self._answer_liveness, False, answer)
+
+    def _answer_liveness(self, alive: bool,
+                         answer: Optional[Callable[[bool], None]] = None) -> None:
+        """Answer one open liveness question, or all of them."""
+        asked = self._liveness_answers
+        due = asked if answer is None else tuple(a for a in asked if a is answer)
+        self._liveness_answers = tuple(a for a in asked if a not in due)
+        for each in due:
+            each(alive)
+
     def on_pong(self, data: bytes) -> None:
         self.last_pong = time.monotonic()
+        self._answer_liveness(True)
         client = getattr(self, "client", None)
         if client is not None:
             self.hm_protocol.update_last_seen(client)
@@ -733,6 +765,8 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
         )
         # set after construction: core releases before HiveMind-core#412 reject an ip kwarg
         self.client.ip = self.source_ip
+        # set after construction too: a core that never asks ignores it
+        self.client.ask_alive = self.ask_alive
         user: Client = self.hm_protocol.db.get_client_by_api_key(key)
         sync_error = False
         if not user:
@@ -821,6 +855,8 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
         )
         log.debug("disconnecting client: %s", self._peer_label(client.peer))
         self.hm_protocol.handle_client_disconnected(client)
+        # after the core removed the client, so an answer finds its place free
+        self._answer_liveness(False)
 
     def check_origin(self, origin) -> bool:
         return True
