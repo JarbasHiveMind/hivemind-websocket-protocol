@@ -37,7 +37,11 @@ def connect(tornado_server, monkeypatch):
         sock = ws_client.create_connection(
             f"{tornado_server.url}/?authorization={auth}", timeout=5)
         sockets.append(sock)
-        return sock, opened.get(timeout=5)
+        client = opened.get(timeout=5)
+        # until open() returned, the server can read a frame of the peer
+        # before it runs a question that was asked first
+        _fence()
+        return sock, client
 
     yield _connect
     for sock in sockets:
@@ -84,7 +88,7 @@ def test_a_question_has_one_answer(connect):
     client.ask_alive(2.0, answers.put)
     _read_until_ping(sock)
     assert answers.get(timeout=5) is True
-    _fence(2.1)  # past the time limit of the question
+    _fence(2.5)  # past the time limit of the question and its read time
 
     assert answers.empty()
 
@@ -162,7 +166,8 @@ def test_a_blocked_server_loop_reads_before_it_answers(connect, sign_of_life):
 
     def block():
         assert peer_answered.wait(timeout=5)
-        time.sleep(limit)  # the fault: nothing else runs, and the limit passes
+        # the fault: nothing else runs, and the limit and the read time pass
+        time.sleep(limit + 0.5)
 
     client.ask_alive(limit, answers.put)
     HiveMindTornadoWebSocket.loop.add_callback(block)
@@ -189,6 +194,40 @@ def test_an_answer_that_raises_stops_nothing(connect):
     _read_until_ping(sock)
     assert answers.get(timeout=5) is True
     client.ask_alive(NEVER, answers.put)
+    _fence()  # the pong to an earlier ping must not arrive before the question
     _read_until_ping(sock)
 
+    assert answers.get(timeout=5) is True
+
+
+@pytest.mark.xfail(strict=True, raises=queue.Empty,
+                   reason="hivemind-websocket-protocol#109")
+def test_equal_answers_are_two_questions(connect):
+    """``answers.put`` is a new object each time, and equal to the last one."""
+    sock, client = connect()
+    answers = queue.Queue()
+
+    client.ask_alive(0.05, answers.put)
+    client.ask_alive(NEVER, answers.put)
+
+    assert answers.get(timeout=5) is False
+    _read_until_ping(sock)
+    assert answers.get(timeout=5) is True
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError,
+                   reason="hivemind-websocket-protocol#109")
+def test_the_same_answer_twice_is_two_questions(connect):
+    """The time limit of one question does not end the other one."""
+    sock, client = connect()
+    answers = queue.Queue()
+    answer = answers.put
+
+    client.ask_alive(0.05, answer)
+    client.ask_alive(NEVER, answer)
+
+    assert answers.get(timeout=5) is False
+    _fence()
+    assert answers.empty()
+    _read_until_ping(sock)
     assert answers.get(timeout=5) is True
