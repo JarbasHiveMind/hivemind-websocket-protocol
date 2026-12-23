@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.12a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.12a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.11a1...1.0.12a1)
+
+**Merged pull requests:**
+
+- fix: an error in the message handler keeps the connection open [\#114](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/114) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.11a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.11a1) (2026-12-23)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.10a1...1.0.11a1)
