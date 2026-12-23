@@ -368,7 +368,9 @@ class HiveMindWebsocketProtocol(NetworkProtocol):
             cert.sign(k, "sha256")
 
             open(cert_path, "wb").write(crypto.dump_certificate(crypto.FILETYPE_PEM, cert))
-            open(key_path, "wb").write(crypto.dump_privatekey(crypto.FILETYPE_PEM, k))
+            with open(os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600),
+                      "wb") as f:
+                f.write(crypto.dump_privatekey(crypto.FILETYPE_PEM, k))
 
         return cert_path, key_path
 
