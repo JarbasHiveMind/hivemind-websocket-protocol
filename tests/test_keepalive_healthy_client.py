@@ -36,4 +36,4 @@ def test_client_that_answers_pings_is_not_dropped():
         return still_open
 
     assert asyncio.run(serve())
-    assert len(pings) >= 3
+    assert len(pings) >= 4
