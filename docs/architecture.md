@@ -54,14 +54,26 @@ Decodes the raw WebSocket frame via `client.decode()`, then dispatches to
 Guards against connections that never completed `open()` (where `self.client`
 was never set), then calls `hm_protocol.handle_client_disconnected(client)`.
 
-### `ask_alive()`
+### `ask_alive(timeout, answer)`
 
-`hivemind-core` asks this question when a second connection of the same client arrives. The
-handler sends a WebSocket ping and returns at once. It calls `answer(True)` on the first pong or
-complete message from the peer, and `answer(False)` when nothing arrives inside `timeout` seconds or when
-the connection closes. The IOLoop gets 0.1 seconds more to read the socket, because a loop that
-was blocked can have an answer that it did not read. `open()` gives the method to the core as
-`client.ask_alive`. The question does not close the connection: the core decides that.
+A satellite that loses its Wi-Fi leaves its old connection open on the server. When the satellite
+connects again, `hivemind-core` can ask the old connection if the peer is still there. `open()`
+sets the method on the client connection as `client.ask_alive`.
+
+The method sends a WebSocket ping to the peer and returns at once. Any thread can call it. It then
+calls `answer` exactly once, on the IOLoop, so `answer` must not block:
+
+- `answer(True)` on the first pong or complete message from the peer. A message that is still on
+  its way does not count.
+
+- `answer(False)` when nothing arrives in `timeout` + 0.1 seconds, or when the connection is
+  closed. A blocked IOLoop makes this answer later.
+
+In the last 0.1 seconds, the IOLoop reads data that reached the socket while the loop was busy.
+Each call is a separate question, also when two calls use the same `answer`.
+
+The caller selects `timeout`, in seconds. This plugin has no setting for it. The method does not
+close the connection: `hivemind-core` decides what to do with it.
 
 ## Authorization
 
