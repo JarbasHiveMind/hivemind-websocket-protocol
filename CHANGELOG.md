@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.10a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.10a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.9a1...1.0.10a1)
+
+**Merged pull requests:**
+
+- fix: close with 1011 when the access key lookup fails [\#111](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/111) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.9a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.9a1) (2026-12-22)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.8a1...1.0.9a1)
@@ -337,17 +345,9 @@
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/0.0.2...0.0.3a1)
 
-**Merged pull requests:**
-
-- fix: read is\_admin from db [\#3](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/3) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [0.0.2](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.0.2) (2024-12-29)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/0.0.2a1...0.0.2)
-
-**Merged pull requests:**
-
-- Release 0.0.2a1 [\#2](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/2) ([github-actions[bot]](https://github.com/apps/github-actions))
 
 ## [0.0.2a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.0.2a1) (2024-12-29)
 
