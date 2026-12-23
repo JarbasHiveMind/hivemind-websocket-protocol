@@ -569,7 +569,11 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
             # the whole envelope to JSON, and that must not run when DEBUG is
             # off. It also keeps a user's transcribed speech out of the cost.
             log.debug("Received %s message: %s", peer, message)
-        self.hm_protocol.handle_message(message, self.client)
+        try:
+            self.hm_protocol.handle_message(message, self.client)
+        except Exception:
+            # tornado aborts the socket, with no close frame, when this raises
+            LOG.exception("dropping a message from %s", peer)
 
     def _peer_label(self, peer: str) -> str:
         return f"{peer} ({self.source_ip})" if self.source_ip else peer
