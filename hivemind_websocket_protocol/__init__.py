@@ -136,6 +136,10 @@ def _password_handshake(password: str,
 
     # Already validated above; min_bits=0 skips the duplicate zxcvbn run.
     return PasswordHandShake(password, min_bits=0)
+#: Seconds between the time limit of a liveness question and its ``False``, in
+#: which the IOLoop reads what the peer already sent.
+LIVENESS_READ_TIME = 0.1
+
 #: Connection hot-path logger, resolved once.
 #:
 #: ``LOG.debug``/``LOG.info`` resolve the calling module, function and line
@@ -529,6 +533,7 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
         return name, key
 
     def on_message(self, message: str) -> None:
+        self._answer_liveness(True)
         self._handle_inbound_message(message)
 
     def _handle_inbound_message(self, message: str) -> None:
@@ -647,9 +652,9 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
         """Ask the peer for a sign of life, without blocking.
 
         Pings the peer and calls ``answer(True)`` on the IOLoop when a pong
-        arrives. Calls ``answer(False)`` when none arrives in ``timeout``
-        seconds, or when the connection is closed. ``answer`` is called
-        exactly once. Safe to call from any thread.
+        or a message arrives. Calls ``answer(False)`` when none arrives in
+        ``timeout`` seconds, or when the connection is closed. ``answer`` is
+        called exactly once. Safe to call from any thread.
         """
         self.loop.add_callback(self._ping_for_answer, timeout, answer)
 
@@ -661,7 +666,11 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
             answer(False)
             return
         self._liveness_answers += (answer,)
-        self.loop.call_later(timeout, self._answer_liveness, False, answer)
+        # A blocked loop runs the timer that is due before it reads the
+        # sockets, so what the peer sent in time can still wait there.
+        self.loop.call_later(timeout, self.loop.call_later,
+                             LIVENESS_READ_TIME,
+                             self._answer_liveness, False, answer)
 
     def _answer_liveness(self, alive: bool,
                          answer: Optional[Callable[[bool], None]] = None) -> None:
@@ -670,7 +679,12 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
         due = asked if answer is None else tuple(a for a in asked if a is answer)
         self._liveness_answers = tuple(a for a in asked if a not in due)
         for each in due:
-            each(alive)
+            try:
+                each(alive)
+            except Exception:
+                # it speaks for another connection; an error that reaches
+                # Tornado closes this one
+                LOG.exception("a liveness answer failed")
 
     def on_pong(self, data: bytes) -> None:
         self.last_pong = time.monotonic()

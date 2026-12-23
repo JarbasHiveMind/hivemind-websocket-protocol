@@ -1,10 +1,13 @@
 """``ask_alive`` over a real Tornado server: is the peer still there?
 
-A peer that reads its socket answers a ping by itself. A peer that is gone
+A peer that reads its socket answers a ping by itself, and each message that
+it sends is a sign of life too. A peer that is gone
 without a close, as after a Wi-Fi drop, leaves the socket open and answers
 nothing; a client that never reads stands in for it.
 """
 import queue
+import threading
+import time
 
 import pybase64
 import pytest
@@ -135,3 +138,57 @@ def test_two_questions_and_other_peers_do_not_wait(connect):
     assert answers.get(timeout=5) is True
     assert second.get(timeout=5) is False
     assert first.empty()
+
+
+def test_a_message_is_a_sign_of_life(connect):
+    """A peer that is busy with its own work can send and not read."""
+    sock, client = connect()
+    answers = queue.Queue()
+
+    client.ask_alive(NEVER, answers.put)
+    sock.send("not a pong")
+
+    assert answers.get(timeout=5) is True
+
+
+@pytest.mark.parametrize("sign_of_life", ["pong", "message"])
+def test_a_blocked_server_loop_reads_before_it_answers(connect, sign_of_life):
+    """The answer of the peer waits in the socket while the loop is blocked
+    past the time limit of the question."""
+    limit = 0.2
+    sock, client = connect()
+    answers = queue.Queue()
+    peer_answered = threading.Event()
+
+    def block():
+        assert peer_answered.wait(timeout=5)
+        time.sleep(limit)  # the fault: nothing else runs, and the limit passes
+
+    client.ask_alive(limit, answers.put)
+    HiveMindTornadoWebSocket.loop.add_callback(block)
+    if sign_of_life == "pong":
+        _read_until_ping(sock)
+    else:
+        sock.send("not a pong")
+    peer_answered.set()
+
+    assert answers.get(timeout=5) is True
+
+
+def test_an_answer_that_raises_stops_nothing(connect):
+    """Each question belongs to another connection, and none of them may close
+    the healthy one."""
+    sock, client = connect()
+    answers = queue.Queue()
+
+    def fail(alive):
+        raise RuntimeError("the core failed")
+
+    client.ask_alive(NEVER, fail)
+    client.ask_alive(NEVER, answers.put)
+    _read_until_ping(sock)
+    assert answers.get(timeout=5) is True
+    client.ask_alive(NEVER, answers.put)
+    _read_until_ping(sock)
+
+    assert answers.get(timeout=5) is True
