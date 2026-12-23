@@ -16,7 +16,6 @@ from types import SimpleNamespace
 
 import pybase64
 import pytest
-from OpenSSL import crypto
 from tornado.platform.asyncio import AnyThreadEventLoopPolicy
 from tornado.websocket import WebSocketClosedError
 import asyncio
@@ -430,25 +429,18 @@ def test_create_self_signed_cert_writes_files(tmp_path):
     assert b"PRIVATE KEY" in Path(key).read_bytes()
 
 
-def test_the_key_file_is_private_from_its_creation(tmp_path, monkeypatch):
-    dump, key_file = crypto.dump_privatekey, tmp_path / "hwp-test.key"
-    modes = []
-
-    def dump_and_look(*args):
-        if key_file.exists():
-            modes.append(key_file.stat().st_mode & 0o777)
-        return dump(*args)
-
-    monkeypatch.setattr(crypto, "dump_privatekey", dump_and_look)
+def test_the_key_file_is_created_with_a_private_mode(tmp_path, monkeypatch):
+    # a mode that is set after the creation is too late
+    for name in ("chmod", "fchmod"):
+        monkeypatch.setattr(os, name, lambda *args, **kwargs: None)
     umask = os.umask(0o022)
     try:
-        HiveMindWebsocketProtocol.create_self_signed_cert(
+        _, key = HiveMindWebsocketProtocol.create_self_signed_cert(
             cert_dir=str(tmp_path), name="hwp-test")
     finally:
         os.umask(umask)
 
-    # the mode before the key is written, then after it
-    assert modes + [key_file.stat().st_mode & 0o777] == [0o600, 0o600]
+    assert Path(key).stat().st_mode & 0o777 == 0o600
 
 
 def test_create_self_signed_cert_idempotent(tmp_path):
