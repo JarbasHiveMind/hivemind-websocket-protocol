@@ -14,6 +14,10 @@ hivemind_plugin_manager.protocols.NetworkProtocol  (abstract)
 `hivemind-core`. It builds a Tornado `Application`, optionally wraps it in TLS,
 and starts the `IOLoop`.
 
+`HiveMindWebsocketProtocol.stop()` ends `run()`. It closes the port, sends each client a
+close frame with code `1001`, and gives the clients 2 seconds to answer. Then it closes the
+connections that remain. A client that lost its server in this way connects again as usual.
+
 `HiveMindTornadoWebSocket` extends `tornado.websocket.WebSocketHandler` and
 manages one WebSocket connection per instance.
 
