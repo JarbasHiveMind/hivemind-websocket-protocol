@@ -12,7 +12,8 @@ authors = [
 ]
 requires-python = ">=3.10"
 dependencies = [
-    "tornado",
+    # older releases close a healthy connection when ping_timeout < ping_interval
+    "tornado>=6.5",
     "hivemind-plugin-manager",
     "poorman-handshake>=2.0.0a1,<3.0.0",
     "hivemind-core",
