@@ -444,6 +444,50 @@ def test_create_self_signed_cert_idempotent(tmp_path):
     assert os.path.getmtime(c1) == mtime, "should not have been rewritten"
 
 
+@pytest.mark.parametrize("present, missing", [("crt", "key"), ("key", "crt")])
+def test_run_with_one_of_the_two_ssl_files_writes_nothing(tmp_path, present, missing):
+    """The file of the operator stays as it is, and the error names both files."""
+    own = tmp_path / f"hwp-test.{present}"
+    own.write_bytes(b"the file of the operator")
+    port = _free_port()
+    proto = HiveMindWebsocketProtocol(
+        config={"host": "127.0.0.1", "port": port, "ssl": True,
+                "cert_dir": str(tmp_path), "cert_name": "hwp-test"},
+        hm_protocol=SimpleNamespace(),
+    )
+    started = []
+
+    def stop_if_it_listens():
+        """Ends run() when it starts to listen, so that a failure can not hang."""
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and not ended.wait(0.05):
+            with socket.socket() as s:
+                if s.connect_ex(("127.0.0.1", port)) == 0:
+                    started.append(port)
+                    HiveMindTornadoWebSocket.loop.add_callback(
+                        HiveMindTornadoWebSocket.loop.stop)
+                    return
+
+    ended = threading.Event()
+    watcher = threading.Thread(target=stop_if_it_listens, daemon=True)
+    watcher.start()
+    error = None
+    try:
+        proto.run()
+    except Exception as e:
+        error = e
+    finally:
+        ended.set()
+        watcher.join(5)
+
+    assert own.read_bytes() == b"the file of the operator"
+    assert [f.name for f in tmp_path.iterdir()] == [own.name]
+    assert not started
+    assert isinstance(error, FileNotFoundError)
+    assert str(own) in str(error)
+    assert str(tmp_path / f"hwp-test.{missing}") in str(error)
+
+
 # --- run() lifecycle -------------------------------------------------------
 
 def _free_port() -> int:

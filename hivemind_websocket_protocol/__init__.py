@@ -291,8 +291,7 @@ class HiveMindWebsocketProtocol(NetworkProtocol):
                 if ssl:
                     cert_file = f"{cert_dir}/{cert_name}.crt"
                     key_file = f"{cert_dir}/{cert_name}.key"
-                    if not os.path.isfile(key_file):
-                        LOG.info("generating self-signed SSL certificate")
+                    if not (exists(cert_file) and exists(key_file)):
                         cert_file, key_file = self.create_self_signed_cert(
                             cert_dir, cert_name
                         )
@@ -328,6 +327,10 @@ class HiveMindWebsocketProtocol(NetworkProtocol):
 
         Returns:
             Tuple[str, str]: The paths to the created certificate and key files.
+
+        Raises:
+            FileNotFoundError: only one of the two files exists. Nothing is
+                written: a new pair would replace the file of the operator.
         """
         cert_file = name + ".crt"
         key_file = name + ".key"
@@ -335,7 +338,16 @@ class HiveMindWebsocketProtocol(NetworkProtocol):
         key_path = join(cert_dir, key_file)
         makedirs(cert_dir, exist_ok=True)
 
-        if not exists(join(cert_dir, cert_file)) or not exists(join(cert_dir, key_file)):
+        if exists(cert_path) != exists(key_path):
+            present, missing = ((cert_path, key_path) if exists(cert_path)
+                                else (key_path, cert_path))
+            raise FileNotFoundError(
+                f"{present} exists, but {missing} does not. Add the missing "
+                f"file, or move the other one away to get a new self-signed "
+                f"certificate.")
+
+        if not exists(cert_path):
+            LOG.info("generating self-signed SSL certificate")
             # create a key pair
             k = crypto.PKey()
             k.generate_key(crypto.TYPE_RSA, 2048)
