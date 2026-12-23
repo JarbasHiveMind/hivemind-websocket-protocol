@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.11a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.11a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.10a1...1.0.11a1)
+
+**Merged pull requests:**
+
+- fix: require tornado 6.5.2, older releases drop or delay keepalive pings [\#110](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/110) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.10a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.10a1) (2026-12-23)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.9a1...1.0.10a1)
@@ -329,17 +337,9 @@
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/0.0.3...0.0.4a1)
 
-**Merged pull requests:**
-
-- chore: Configure Renovate [\#5](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/5) ([renovate[bot]](https://github.com/apps/renovate))
-
 ## [0.0.3](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.0.3) (2025-04-26)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/0.0.3a1...0.0.3)
-
-**Merged pull requests:**
-
-- Release 0.0.3a1 [\#4](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/4) ([github-actions[bot]](https://github.com/apps/github-actions))
 
 ## [0.0.3a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.0.3a1) (2025-04-26)
 
