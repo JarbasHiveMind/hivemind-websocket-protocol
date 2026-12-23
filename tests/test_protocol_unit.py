@@ -364,6 +364,31 @@ def test_open_reports_sync_failure_as_server_error():
     }
 
 
+@pytest.mark.parametrize("failing_lookup", [1, 2], ids=["first", "after sync"])
+def test_open_reports_a_failed_lookup_as_server_error(failing_lookup):
+    lookups = []
+
+    def lookup(key):
+        lookups.append(key)
+        if len(lookups) == failing_lookup:
+            raise OSError("disk I/O error")
+
+    invalid_clients = []
+    closes = []
+    handler = _open_handler(
+        SimpleNamespace(sync=lambda: None, get_client_by_api_key=lookup),
+        key="valid-key",
+        invalid_clients=invalid_clients,
+        closes=closes,
+    )
+
+    handler.open()
+
+    assert invalid_clients == []
+    assert closes == [{"args": (), "kwargs": {
+        "code": 1011, "reason": "client database unavailable"}}]
+
+
 def test_open_debounces_failed_sync_after_api_key_miss(monkeypatch):
     HiveMindTornadoWebSocket.db_sync.reset()
     monkeypatch.setattr(HiveMindTornadoWebSocket.db_sync, "debounce_s", 60.0)

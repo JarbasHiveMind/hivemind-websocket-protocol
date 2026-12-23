@@ -701,6 +701,16 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
     def _sync_client_database(cls, db: Any) -> None:
         cls.db_sync.sync(db)
 
+    def _find_client(self, key: str) -> Optional[Client]:
+        """The database row of ``key``. A key that is not there is looked up
+        again after one sync, because it can be new."""
+        db = self.hm_protocol.db
+        user = db.get_client_by_api_key(key)
+        if not user:
+            self._sync_client_database(db)
+            user = db.get_client_by_api_key(key)
+        return user
+
     def _enable_nodelay(self) -> None:
         """Turn Nagle's algorithm off for this connection (TCP_NODELAY).
 
@@ -781,22 +791,16 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
         self.client.ip = self.source_ip
         # set after construction too: a core that never asks ignores it
         self.client.ask_alive = self.ask_alive
-        user: Client = self.hm_protocol.db.get_client_by_api_key(key)
-        sync_error = False
-        if not user:
-            try:
-                self._sync_client_database(self.hm_protocol.db)
-            except Exception:
-                sync_error = True
-                LOG.exception("Client database sync failed while retrying api key lookup")
-            else:
-                user = self.hm_protocol.db.get_client_by_api_key(key)
+        try:
+            user = self._find_client(key)
+        except Exception:
+            # not 1008: a client reads that as a refused key and stops, and
+            # this key may be valid
+            LOG.exception("Client database unavailable during api key lookup")
+            self.close(code=1011, reason="client database unavailable")
+            return
 
         if not user:
-            if sync_error:
-                LOG.error("Client database unavailable during api key lookup")
-                self.close(code=1011, reason="client database unavailable")
-                return
             LOG.error("Client provided an invalid api key")
             self.hm_protocol.handle_invalid_key_connected(self.client)
             # Say *why*, with the same code a malformed authorization header

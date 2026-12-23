@@ -33,9 +33,9 @@ manages one WebSocket connection per instance.
    key up again, so a key added while the server was running is picked up. The sync is
    debounced by `ClientDatabaseSync` (1 second, shared by every connection), so a burst
    of unknown keys is one sync, and a sync that failed is not retried inside the window.
-   If the key is still missing: close with `1011` and reason
-   `client database unavailable` when the sync failed, otherwise report an invalid key
-   and close normally.
+   When a lookup or the sync fails: close with `1011` and reason
+   `client database unavailable`, and the client tries again. When the key is still
+   missing: report an invalid key and close with `1008`, which tells the client to stop.
 5. Populate `HiveMindClientConnection` with permissions from the database record
    (`allowed_types`, `can_broadcast`, `can_escalate`, `can_propagate`, `is_admin`,
    `crypto_key`, `pswd_handshake` if a password is set).
