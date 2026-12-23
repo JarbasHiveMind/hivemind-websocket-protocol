@@ -10,6 +10,7 @@ import threading
 import traceback
 import time
 from collections import OrderedDict, deque
+from functools import partial
 from os import makedirs
 from os.path import exists, join
 from socket import gethostname
@@ -652,7 +653,7 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
         """Ask the peer for a sign of life, without blocking.
 
         Pings the peer and calls ``answer(True)`` on the IOLoop when a pong
-        or a message arrives. Calls ``answer(False)`` when none arrives in
+        or a complete message arrives. Calls ``answer(False)`` when none arrives in
         ``timeout`` seconds, or when the connection is closed. ``answer`` is
         called exactly once. Safe to call from any thread.
         """
@@ -665,22 +666,24 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
         except WebSocketClosedError:
             answer(False)
             return
-        self._liveness_answers += (answer,)
+        # equal only to itself, so a callable that is used twice is two questions
+        question = partial(answer)
+        self._liveness_answers += (question,)
         # A blocked loop runs the timer that is due before it reads the
         # sockets, so what the peer sent in time can still wait there.
         self.loop.call_later(timeout, self.loop.call_later,
                              LIVENESS_READ_TIME,
-                             self._answer_liveness, False, answer)
+                             self._answer_liveness, False, question)
 
     def _answer_liveness(self, alive: bool,
-                         answer: Optional[Callable[[bool], None]] = None) -> None:
+                         question: Optional[Callable[[bool], None]] = None) -> None:
         """Answer one open liveness question, or all of them."""
         asked = self._liveness_answers
-        due = asked if answer is None else tuple(a for a in asked if a is answer)
-        self._liveness_answers = tuple(a for a in asked if a not in due)
-        for each in due:
+        due = asked if question is None else tuple(q for q in asked if q is question)
+        self._liveness_answers = tuple(q for q in asked if q not in due)
+        for answer in due:
             try:
-                each(alive)
+                answer(alive)
             except Exception:
                 # it speaks for another connection; an error that reaches
                 # Tornado closes this one

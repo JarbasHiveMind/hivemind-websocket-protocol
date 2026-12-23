@@ -200,8 +200,6 @@ def test_an_answer_that_raises_stops_nothing(connect):
     assert answers.get(timeout=5) is True
 
 
-@pytest.mark.xfail(strict=True, raises=queue.Empty,
-                   reason="hivemind-websocket-protocol#109")
 def test_equal_answers_are_two_questions(connect):
     """``answers.put`` is a new object each time, and equal to the last one."""
     sock, client = connect()
@@ -215,8 +213,6 @@ def test_equal_answers_are_two_questions(connect):
     assert answers.get(timeout=5) is True
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="hivemind-websocket-protocol#109")
 def test_the_same_answer_twice_is_two_questions(connect):
     """The time limit of one question does not end the other one."""
     sock, client = connect()

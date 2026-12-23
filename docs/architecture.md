@@ -58,7 +58,7 @@ was never set), then calls `hm_protocol.handle_client_disconnected(client)`.
 
 `hivemind-core` asks this question when a second connection of the same client arrives. The
 handler sends a WebSocket ping and returns at once. It calls `answer(True)` on the first pong or
-message from the peer, and `answer(False)` when nothing arrives inside `timeout` seconds or when
+complete message from the peer, and `answer(False)` when nothing arrives inside `timeout` seconds or when
 the connection closes. The IOLoop gets 0.1 seconds more to read the socket, because a loop that
 was blocked can have an answer that it did not read. `open()` gives the method to the core as
 `client.ask_alive`. The question does not close the connection: the core decides that.
