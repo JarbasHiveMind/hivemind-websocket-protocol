@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.13a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.13a1) (2026-12-24)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.12a1...1.0.13a1)
+
+**Merged pull requests:**
+
+- fix: do not overwrite an existing TLS file with a self-signed one [\#116](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/116) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.12a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.12a1) (2026-12-23)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.11a1...1.0.12a1)
