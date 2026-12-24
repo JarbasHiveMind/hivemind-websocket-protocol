@@ -25,6 +25,7 @@ from ovos_utils.xdg_utils import xdg_data_home
 from poorman_handshake import PasswordHandShake, WeakPasswordError, check_password_strength
 from tornado import ioloop
 from tornado import web
+from tornado.httpserver import HTTPServer
 from tornado.websocket import WebSocketHandler
 from tornado.websocket import WebSocketClosedError, WebSocketHandler
 
@@ -209,6 +210,10 @@ def _non_negative_float(value: Any, default: float, name: str) -> float:
     return parsed
 
 
+#: Seconds that ``stop()`` gives the clients to answer the close frame.
+CLOSE_TIMEOUT = 2.0
+
+
 @dataclasses.dataclass
 class HiveMindWebsocketProtocol(NetworkProtocol):
     """
@@ -220,6 +225,46 @@ class HiveMindWebsocketProtocol(NetworkProtocol):
     config: Dict[str, Any] = dataclasses.field(default_factory=dict)
     hm_protocol: Optional[HiveMindListenerProtocol] = None
     callbacks: ClientCallbacks = dataclasses.field(default_factory=ClientCallbacks)
+
+    _loop: Optional[ioloop.IOLoop] = dataclasses.field(default=None, init=False, repr=False)
+    _server: Optional[HTTPServer] = dataclasses.field(default=None, init=False, repr=False)
+    _sockets: set = dataclasses.field(default_factory=set, init=False, repr=False)
+    _stopped: bool = dataclasses.field(default=False, init=False, repr=False)
+    _stop_lock: threading.Lock = dataclasses.field(
+        default_factory=threading.Lock, init=False, repr=False)
+
+    def stop(self) -> None:
+        """Close the port and each connection, then let ``run()`` return.
+
+        Each client gets a close frame with code 1001. Safe from any thread,
+        before ``run()``, and more than once.
+        """
+        with self._stop_lock:
+            if self._stopped:
+                return
+            self._stopped = True
+            loop = self._loop
+        if loop is not None:
+            loop.add_callback(self._close_all)
+
+    async def _close_all(self) -> None:
+        try:
+            if self._server is not None:
+                self._server.stop()
+                # requests that are not a websocket yet
+                await self._server.close_all_connections()
+            for handler in list(self._sockets):
+                handler.close(1001, "server shutdown")
+            deadline = time.monotonic() + CLOSE_TIMEOUT
+            while self._sockets and time.monotonic() < deadline:
+                await asyncio.sleep(0.01)
+            for handler in list(self._sockets):  # no answer to the close frame
+                try:
+                    handler.on_connection_close()
+                except Exception:
+                    LOG.exception(f"disconnect callbacks failed for {handler.client.peer}")
+        finally:
+            ioloop.IOLoop.current().stop()
 
     def _websocket_ping_settings(self) -> Dict[str, float]:
         interval = self.config.get(
@@ -248,6 +293,11 @@ class HiveMindWebsocketProtocol(NetworkProtocol):
         asyncio_loop = asyncio.new_event_loop()
         asyncio.set_event_loop(asyncio_loop)
         loop = ioloop.IOLoop.current()
+        with self._stop_lock:
+            if self._stopped:
+                loop.close()
+                return
+            self._loop = loop
         HiveMindTornadoWebSocket.loop = loop
         HiveMindTornadoWebSocket.hm_protocol = self.hm_protocol
 
@@ -273,9 +323,22 @@ class HiveMindWebsocketProtocol(NetworkProtocol):
         host = host.split("://")[-1]
         port = int(self.config.get("port") or self.identity.default_port or 5678)
 
+        sockets = self._sockets
+
+        class OpenWebSocket(HiveMindTornadoWebSocket):
+            """Keeps itself in ``sockets`` while it is open, for ``stop()``."""
+
+            def open(self) -> None:
+                sockets.add(self)
+                super().open()
+
+            def on_close(self) -> None:
+                sockets.discard(self)
+                super().on_close()
+
         routes: list = [
             (LOCAL_HEALTH_PATH, LocalHealthHandler),
-            ("/", HiveMindTornadoWebSocket),
+            ("/", OpenWebSocket),
         ]
         websocket_ping_settings = self._websocket_ping_settings()
         application = HiveMindWebApplication(
@@ -295,10 +358,10 @@ class HiveMindWebsocketProtocol(NetworkProtocol):
                     LOG.debug("using ssl key at " + key_file)
                     LOG.debug("using ssl certificate at " + cert_file)
                     ssl_options = {"certfile": cert_file, "keyfile": key_file}
-                    application.listen(port, host, ssl_options=ssl_options)
+                    self._server = application.listen(port, host, ssl_options=ssl_options)
                     LOG.info("wss listener started")
                 else:
-                    application.listen(port, host)
+                    self._server = application.listen(port, host)
                     LOG.info("ws listener started")
             except Exception as e:
                 startup_error = e
@@ -307,6 +370,7 @@ class HiveMindWebsocketProtocol(NetworkProtocol):
 
         loop.add_callback(start_listener)
         loop.start()  # blocking
+        loop.close(all_fds=True)
         if startup_error is not None:
             raise startup_error
 
