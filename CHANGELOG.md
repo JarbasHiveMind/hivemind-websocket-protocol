@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.16a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.16a1) (2026-12-24)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.15a1...1.0.16a1)
+
+**Merged pull requests:**
+
+- fix: keep the reason of the first close when the server disconnects a client [\#125](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/125) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.15a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.15a1) (2026-12-24)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.14a1...1.0.15a1)
@@ -337,10 +345,6 @@
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/0.2.0a1...0.2.0a2)
 
-**Merged pull requests:**
-
-- docs: add /docs/ and refresh README [\#18](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/18) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [0.2.0a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.2.0a1) (2026-05-18)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/0.1.0a1...0.2.0a1)
@@ -356,10 +360,6 @@
 ## [0.0.4a3](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.0.4a3) (2026-05-18)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/0.0.4a2...0.0.4a3)
-
-**Merged pull requests:**
-
-- ci: add standard OpenVoiceOS GitHub Actions workflows [\#19](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/19) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [0.0.4a2](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.0.4a2) (2026-05-18)
 
