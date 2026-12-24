@@ -57,6 +57,18 @@ async def _connect(protocol):
     return ws
 
 
+def _silent_client(protocol, key="key"):
+    """A connected client that never answers the close frame."""
+    auth = base64.b64encode(f"S0:{key}".encode()).decode()
+    silent = socket.create_connection(("127.0.0.1", protocol.port), 5)
+    silent.sendall((f"GET /?authorization={auth} HTTP/1.1\r\nHost: x\r\n"
+                    "Upgrade: websocket\r\nConnection: Upgrade\r\n"
+                    "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+                    "Sec-WebSocket-Version: 13\r\n\r\n").encode())
+    assert b"101" in silent.recv(4096)
+    return silent
+
+
 def test_stop_closes_the_port_and_each_client(listener):
     thread = _start(listener)
 
@@ -68,7 +80,7 @@ def test_stop_closes_the_port_and_each_client(listener):
             pass
         return ws.close_code, ws.close_reason
 
-    assert asyncio.run(scenario()) == (1001, "server shutdown")
+    assert asyncio.run(asyncio.wait_for(scenario(), 10)) == (1001, "server shutdown")
     thread.join(5)
     assert not thread.is_alive()
     assert not _listens(listener.port)
@@ -79,14 +91,7 @@ def test_stop_closes_the_port_and_each_client(listener):
 def test_a_client_that_does_not_answer_does_not_hold_the_stop(listener, monkeypatch):
     monkeypatch.setattr(hivemind_websocket_protocol, "CLOSE_TIMEOUT", 0.3)
     thread = _start(listener)
-    auth = base64.b64encode(b"S0:key").decode()
-    with socket.create_connection(("127.0.0.1", listener.port), 5) as silent:
-        silent.sendall((f"GET /?authorization={auth} HTTP/1.1\r\nHost: x\r\n"
-                        "Upgrade: websocket\r\nConnection: Upgrade\r\n"
-                        "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
-                        "Sec-WebSocket-Version: 13\r\n\r\n").encode())
-        assert b"101" in silent.recv(4096)
-
+    with _silent_client(listener) as silent:
         listener.stop()
         thread.join(3)
 
@@ -95,6 +100,42 @@ def test_a_client_that_does_not_answer_does_not_hold_the_stop(listener, monkeypa
         silent.settimeout(3)
         while silent.recv(4096):  # ends when the server closed the socket
             pass
+
+
+def test_the_wait_for_a_silent_client_admits_nobody(listener, monkeypatch):
+    monkeypatch.setattr(hivemind_websocket_protocol, "CLOSE_TIMEOUT", 1.5)
+    thread = _start(listener)
+    with _silent_client(listener), \
+            socket.create_connection(("127.0.0.1", listener.port), 1) as half_sent:
+        half_sent.sendall(b"GET / HTTP/1.1\r\n")
+        time.sleep(0.2)
+        started = time.monotonic()
+        listener.stop()
+
+        assert half_sent.recv(1) == b""  # raises after 1 s when it stays open
+        assert not _listens(listener.port)
+        assert thread.is_alive()
+        thread.join(5)
+        assert time.monotonic() - started >= 1.5
+
+
+def test_an_error_for_one_client_does_not_hide_the_others(listener, monkeypatch):
+    monkeypatch.setattr(hivemind_websocket_protocol, "CLOSE_TIMEOUT", 0.3)
+    listener.hm_protocol.db.add_client("S1", "key2", password="correct horse battery staple 92")
+    gone = []
+
+    def fail(client):
+        gone.append(client.key)
+        raise RuntimeError("no")
+
+    listener.hm_protocol.handle_client_disconnected = fail
+    thread = _start(listener)
+    with _silent_client(listener), _silent_client(listener, "key2"):
+        listener.stop()
+        thread.join(5)
+
+    assert not thread.is_alive()
+    assert sorted(gone) == ["key", "key2"]
 
 
 def test_run_returns_at_once_after_a_stop(listener):

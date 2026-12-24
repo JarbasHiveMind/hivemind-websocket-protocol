@@ -258,7 +258,10 @@ class HiveMindWebsocketProtocol(NetworkProtocol):
             while self._sockets and time.monotonic() < deadline:
                 await asyncio.sleep(0.01)
             for handler in list(self._sockets):  # no answer to the close frame
-                handler.on_connection_close()
+                try:
+                    handler.on_connection_close()
+                except Exception:
+                    LOG.exception(f"disconnect callbacks failed for {handler.client.peer}")
         finally:
             ioloop.IOLoop.current().stop()
 
