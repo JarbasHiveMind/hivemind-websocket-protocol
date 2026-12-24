@@ -14,6 +14,10 @@ hivemind_plugin_manager.protocols.NetworkProtocol  (abstract)
 `hivemind-core`. It builds a Tornado `Application`, optionally wraps it in TLS,
 and starts the `IOLoop`.
 
+`HiveMindWebsocketProtocol.stop()` ends `run()`. It closes the port, sends each client a
+close frame with code `1001`, and gives the clients 2 seconds to answer. Then it closes the
+connections that remain. A client that lost its server in this way connects again as usual.
+
 `HiveMindTornadoWebSocket` extends `tornado.websocket.WebSocketHandler` and
 manages one WebSocket connection per instance.
 
@@ -115,10 +119,20 @@ masked (e.g. `192.168.1.5/24` is treated as `192.168.1.0/24`).
 ## TLS
 
 When `ssl=true`, the plugin wraps the Tornado listener with
-`ssl_options={"certfile": ..., "keyfile": ...}`. If the key file does not
-exist, `create_self_signed_cert()` generates a 2048-bit RSA self-signed
+`ssl_options={"certfile": ..., "keyfile": ...}`. If neither file
+exists, `create_self_signed_cert()` generates a 2048-bit RSA self-signed
 certificate valid for 10 years. The certificate is written to
 `<cert_dir>/<cert_name>.crt` and the key to `<cert_dir>/<cert_name>.key`.
+
+hivemind-http-protocol has the same default paths. `write_pair_once()` holds the lock
+file `<cert_name>.lock` while it writes, so two listeners that start together use one
+pair. It writes the two files with the suffix `.new` and then renames them, the key
+first. After a start that was killed between the two renames, the next start finishes
+the pair. The lock file stays, and it is safe to delete it when no listener runs.
+
+A file can be a link, for example to a certificate of certbot. When the target of a
+link is missing or cannot be read, the listener stops with an error that names the
+link, and the link stays.
 
 For production, replace the auto-generated files with a properly signed
 certificate. The plugin reads the files on startup and uses whatever is there;

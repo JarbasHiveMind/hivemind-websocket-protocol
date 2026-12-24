@@ -1,5 +1,53 @@
 # Changelog
 
+## [1.0.16a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.16a1) (2026-12-24)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.15a1...1.0.16a1)
+
+**Merged pull requests:**
+
+- fix: keep the reason of the first close when the server disconnects a client [\#125](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/125) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [1.0.15a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.15a1) (2026-12-24)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.14a1...1.0.15a1)
+
+**Merged pull requests:**
+
+- fix: write the self-signed certificate and its key as one pair [\#122](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/122) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [1.0.14a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.14a1) (2026-12-24)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.13a2...1.0.14a1)
+
+**Merged pull requests:**
+
+- fix: end the listener when the node calls stop\(\) [\#117](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/117) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [1.0.13a2](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.13a2) (2026-12-24)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.13a1...1.0.13a2)
+
+**Merged pull requests:**
+
+- chore: require Python 3.11 [\#120](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/120) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [1.0.13a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.13a1) (2026-12-24)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.12a1...1.0.13a1)
+
+**Merged pull requests:**
+
+- fix: do not overwrite an existing TLS file with a self-signed one [\#116](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/116) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [1.0.12a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.12a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.11a1...1.0.12a1)
+
+**Merged pull requests:**
+
+- fix: an error in the message handler keeps the connection open [\#114](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/114) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.11a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.11a1) (2026-12-23)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.10a1...1.0.11a1)
@@ -297,17 +345,9 @@
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/0.2.0a1...0.2.0a2)
 
-**Merged pull requests:**
-
-- docs: add /docs/ and refresh README [\#18](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/18) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [0.2.0a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.2.0a1) (2026-05-18)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/0.1.0a1...0.2.0a1)
-
-**Merged pull requests:**
-
-- feat: trusted client IP from known proxies \(supersedes \#14\) [\#15](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/15) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [0.1.0a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.1.0a1) (2026-05-18)
 
@@ -321,17 +361,9 @@
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/0.0.4a2...0.0.4a3)
 
-**Merged pull requests:**
-
-- ci: add standard OpenVoiceOS GitHub Actions workflows [\#19](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/19) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [0.0.4a2](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.0.4a2) (2026-05-18)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/0.0.4a1...0.0.4a2)
-
-**Merged pull requests:**
-
-- Handle bad websocket auth [\#12](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/12) ([goldyfruit](https://github.com/goldyfruit))
 
 ## [0.0.4a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.0.4a1) (2025-12-18)
 
