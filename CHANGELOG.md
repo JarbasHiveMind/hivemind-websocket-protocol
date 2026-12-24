@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.17a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.17a1) (2026-12-24)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.16a1...1.0.17a1)
+
+**Merged pull requests:**
+
+- fix: ignore later frames after every close of the server [\#127](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/127) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.16a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.16a1) (2026-12-24)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.15a1...1.0.16a1)
@@ -352,10 +360,6 @@
 ## [0.1.0a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.1.0a1) (2026-05-18)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/0.0.4a3...0.1.0a1)
-
-**Merged pull requests:**
-
-- feat\(tests\): hivescope e2e suite \(supersedes \#11\) [\#21](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/21) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [0.0.4a3](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.0.4a3) (2026-05-18)
 
