@@ -48,6 +48,7 @@ from hivemind_websocket_protocol._client_ip import (
     parse_networks,
     resolve_client_ip,
 )
+from hivemind_websocket_protocol._self_signed import write_pair_once
 from hivemind_websocket_protocol.health import (
     LOCAL_HEALTH_PATH,
     HiveMindWebApplication,
@@ -338,15 +339,7 @@ class HiveMindWebsocketProtocol(NetworkProtocol):
         key_path = join(cert_dir, key_file)
         makedirs(cert_dir, exist_ok=True)
 
-        if exists(cert_path) != exists(key_path):
-            present, missing = ((cert_path, key_path) if exists(cert_path)
-                                else (key_path, cert_path))
-            raise FileNotFoundError(
-                f"{present} exists, but {missing} does not. Add the missing "
-                f"file, or move the other one away to get a new self-signed "
-                f"certificate.")
-
-        if not exists(cert_path):
+        def generate() -> Tuple[bytes, bytes]:
             LOG.info("generating self-signed SSL certificate")
             # create a key pair
             k = crypto.PKey()
@@ -367,11 +360,10 @@ class HiveMindWebsocketProtocol(NetworkProtocol):
             cert.set_pubkey(k)
             cert.sign(k, "sha256")
 
-            open(cert_path, "wb").write(crypto.dump_certificate(crypto.FILETYPE_PEM, cert))
-            with open(os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600),
-                      "wb") as f:
-                f.write(crypto.dump_privatekey(crypto.FILETYPE_PEM, k))
+            return (crypto.dump_certificate(crypto.FILETYPE_PEM, cert),
+                    crypto.dump_privatekey(crypto.FILETYPE_PEM, k))
 
+        write_pair_once(cert_path, key_path, generate)
         return cert_path, key_path
 
 

@@ -99,6 +99,12 @@ exists, `create_self_signed_cert()` generates a 2048-bit RSA self-signed
 certificate valid for 10 years. The certificate is written to
 `<cert_dir>/<cert_name>.crt` and the key to `<cert_dir>/<cert_name>.key`.
 
+hivemind-http-protocol has the same default paths. `write_pair_once()` holds the lock
+file `<cert_name>.lock` while it writes, so two listeners that start together use one
+pair. It writes the two files with the suffix `.new` and then renames them, the key
+first. After a start that was killed between the two renames, the next start finishes
+the pair. The lock file stays, and it is safe to delete it when no listener runs.
+
 For production, replace the auto-generated files with a properly signed
 certificate. The plugin reads the files on startup and uses whatever is there;
 it does not hot-reload on file change.
