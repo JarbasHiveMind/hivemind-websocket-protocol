@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.13a2](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.13a2) (2026-12-24)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.13a1...1.0.13a2)
+
+**Merged pull requests:**
+
+- chore: require Python 3.11 [\#120](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/120) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.13a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.13a1) (2026-12-24)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.12a1...1.0.13a1)
@@ -344,10 +352,6 @@
 ## [0.0.4a2](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.0.4a2) (2026-05-18)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/0.0.4a1...0.0.4a2)
-
-**Merged pull requests:**
-
-- Handle bad websocket auth [\#12](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/12) ([goldyfruit](https://github.com/goldyfruit))
 
 ## [0.0.4a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.0.4a1) (2025-12-18)
 
