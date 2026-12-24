@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.15a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.15a1) (2026-12-24)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.14a1...1.0.15a1)
+
+**Merged pull requests:**
+
+- fix: write the self-signed certificate and its key as one pair [\#122](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/122) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.14a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.14a1) (2026-12-24)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.13a2...1.0.14a1)
