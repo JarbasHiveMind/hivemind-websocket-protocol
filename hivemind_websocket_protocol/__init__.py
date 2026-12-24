@@ -507,7 +507,7 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
         hm_protocol (Optional[HiveMindListenerProtocol]): The protocol instance for handling HiveMind messages.
     """
 
-    #: Set when the server asked to disconnect; the close is then pending.
+    #: Set once a close is asked for or sent; later frames are ignored.
     _disconnect_asked = False
     hm_protocol = None
     source_ip: Optional[str] = None
@@ -553,6 +553,7 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
     def close(self, code=None, reason=None):
         """Close with the reason cut to fit one control frame (see
         ``_fit_close_reason``)."""
+        self._disconnect_asked = True
         super().close(code, _fit_close_reason(reason))
 
     def _close_in_callback(self, code=None, reason=None):
