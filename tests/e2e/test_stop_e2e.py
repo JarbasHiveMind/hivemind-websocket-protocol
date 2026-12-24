@@ -10,7 +10,8 @@ from hivescope.node import MasterNode
 from tornado.websocket import websocket_connect
 
 import hivemind_websocket_protocol
-from hivemind_websocket_protocol import HiveMindWebsocketProtocol
+from hivemind_websocket_protocol import (LOCAL_HEALTH_PATH,
+                                         HiveMindWebsocketProtocol)
 
 
 @pytest.fixture
@@ -105,18 +106,30 @@ def test_a_client_that_does_not_answer_does_not_hold_the_stop(listener, monkeypa
 def test_the_wait_for_a_silent_client_admits_nobody(listener, monkeypatch):
     monkeypatch.setattr(hivemind_websocket_protocol, "CLOSE_TIMEOUT", 1.5)
     thread = _start(listener)
-    with _silent_client(listener), \
-            socket.create_connection(("127.0.0.1", listener.port), 1) as half_sent:
+    with _silent_client(listener):
+        # a server that is slow to accept, as on a busy machine
+        paused = threading.Event()
+        listener._loop.add_callback(lambda: (paused.set(), time.sleep(0.5)))
+        assert paused.wait(5)
+        half_sent = socket.create_connection(("127.0.0.1", listener.port), 5)
+        # an answer shows that the server holds this connection
+        half_sent.sendall(f"GET {LOCAL_HEALTH_PATH} HTTP/1.1\r\nHost: x\r\n\r\n".encode())
+        assert half_sent.recv(4096).startswith(b"HTTP/1.1 ")
+        half_sent.settimeout(1)
         half_sent.sendall(b"GET / HTTP/1.1\r\n")
-        time.sleep(0.2)
         started = time.monotonic()
         listener.stop()
 
-        assert half_sent.recv(1) == b""  # raises after 1 s when it stays open
+        try:
+            while half_sent.recv(4096):  # times out when it stays open
+                pass
+        except ConnectionResetError:
+            pass  # closed too, with the half-sent request unread
         assert not _listens(listener.port)
         assert thread.is_alive()
         thread.join(5)
         assert time.monotonic() - started >= 1.5
+        half_sent.close()
 
 
 def test_an_error_for_one_client_does_not_hide_the_others(listener, monkeypatch):
