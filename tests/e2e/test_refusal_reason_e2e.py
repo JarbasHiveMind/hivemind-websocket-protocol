@@ -12,9 +12,18 @@ from hivemind_websocket_protocol import HiveMindTornadoWebSocket
 from .test_tornado_transport import _client, _wait, _wait_clients
 
 
-def test_a_changed_node_key_is_refused_with_that_reason(tornado_server, tmp_path):
+def test_a_changed_node_key_is_refused_with_that_reason(
+        tornado_server, tmp_path, monkeypatch):
     _client(tornado_server, useragent="pinned-node").close()
     _wait_clients(tornado_server, 0)
+    closes = []
+    on_close = HiveMessageBusClient.on_close
+
+    def record(client, *args):
+        closes.append(args[1:])  # (code, reason) as the socket gives them
+        on_close(client, *args)
+
+    monkeypatch.setattr(HiveMessageBusClient, "on_close", record)
     # the Noise key lies beside the identity file: another folder, another node
     identity = NodeIdentity(identity_file=JsonStorage(str(tmp_path / "other.json")))
     other = HiveMessageBusClient(
@@ -22,16 +31,13 @@ def test_a_changed_node_key_is_refused_with_that_reason(tornado_server, tmp_path
         host=tornado_server.host, port=tornado_server.port,
         useragent="other-node", identity=identity,
         self_signed=False, compress=False, binarize=False)
-
-    reasons = []
-    other.emitter.on("auth_rejected", reasons.append)
     # the refusal can arrive during connect() or directly after it
     with contextlib.suppress(ConnectionRefusedError):
         other.connect()
-    assert _wait(lambda: reasons), "the client saw no refusal"
+    assert _wait(lambda: closes), "the client saw no close"
     other.close()
 
-    assert "contradicts the pinned key" in reasons[0]
+    assert closes[0] == (1008, "client Noise static key contradicts the pinned key")
 
 
 def test_a_frame_after_the_disconnect_does_not_change_the_reason(
