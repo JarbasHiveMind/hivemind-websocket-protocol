@@ -10,10 +10,11 @@ import threading
 import traceback
 import time
 from collections import OrderedDict, deque
+from functools import partial
 from os import makedirs
 from os.path import join
 from socket import gethostname
-from typing import Any, Deque, Dict, Optional, Tuple
+from typing import Any, Callable, Deque, Dict, Optional, Tuple
 
 import pybase64
 from hivemind_bus_client.message import HiveMessageType
@@ -138,6 +139,10 @@ def _password_handshake(password: str,
 
     # Already validated above; min_bits=0 skips the duplicate zxcvbn run.
     return PasswordHandShake(password, min_bits=0)
+#: Seconds between the time limit of a liveness question and its ``False``, in
+#: which the IOLoop reads what the peer already sent.
+LIVENESS_READ_TIME = 0.1
+
 #: Connection hot-path logger, resolved once.
 #:
 #: ``LOG.debug``/``LOG.info`` resolve the calling module, function and line
@@ -512,6 +517,8 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
     hm_protocol = None
     source_ip: Optional[str] = None
     last_pong: Optional[float] = None
+    #: Open liveness questions on this connection, see ``ask_alive``.
+    _liveness_answers: Tuple[Callable[[bool], None], ...] = ()
     _sync_lock = threading.Lock()
     _last_sync_ts = 0.0
     _last_sync_error: Optional[Exception] = None
@@ -602,6 +609,7 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
             # A frame that was on its way can fail to decode, and that close
             # would replace the reason of the pending one.
             return
+        self._answer_liveness(True)
         try:
             message = self.client.decode(message)
         except Exception as e:
@@ -717,8 +725,51 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
             cls._unauth_rejection_by_ip[peer] = now
             return True
 
+    def ask_alive(self, timeout: float, answer: Callable[[bool], None]) -> None:
+        """Ask the peer for a sign of life, without blocking.
+
+        Pings the peer and calls ``answer(True)`` on the IOLoop when a pong
+        or a complete message arrives. Calls ``answer(False)`` when none arrives in
+        ``timeout`` seconds, or when the connection is closed. What arrives after
+        the server asked to disconnect is no sign of life. ``answer`` is
+        called exactly once. Safe to call from any thread.
+        """
+        self.loop.add_callback(self._ping_for_answer, timeout, answer)
+
+    def _ping_for_answer(self, timeout: float,
+                         answer: Callable[[bool], None]) -> None:
+        try:
+            self.ping()
+        except WebSocketClosedError:
+            answer(False)
+            return
+        # equal only to itself, so a callable that is used twice is two questions
+        question = partial(answer)
+        self._liveness_answers += (question,)
+        # A blocked loop runs the timer that is due before it reads the
+        # sockets, so what the peer sent in time can still wait there.
+        self.loop.call_later(timeout, self.loop.call_later,
+                             LIVENESS_READ_TIME,
+                             self._answer_liveness, False, question)
+
+    def _answer_liveness(self, alive: bool,
+                         question: Optional[Callable[[bool], None]] = None) -> None:
+        """Answer one open liveness question, or all of them."""
+        asked = self._liveness_answers
+        due = asked if question is None else tuple(q for q in asked if q is question)
+        self._liveness_answers = tuple(q for q in asked if q not in due)
+        for answer in due:
+            try:
+                answer(alive)
+            except Exception:
+                # it speaks for another connection; an error that reaches
+                # Tornado closes this one
+                LOG.exception("a liveness answer failed")
+
     def on_pong(self, data: bytes) -> None:
         self.last_pong = time.monotonic()
+        if not self._disconnect_asked:  # else the close answers
+            self._answer_liveness(True)
         client = getattr(self, "client", None)
         if client is not None:
             self.hm_protocol.update_last_seen(client)
@@ -820,6 +871,8 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
         )
         # set after construction: core releases before HiveMind-core#412 reject an ip kwarg
         self.client.ip = self.source_ip
+        # set after construction too: a core that never asks ignores it
+        self.client.ask_alive = self.ask_alive
         try:
             user = self._find_client(key)
         except Exception:
@@ -902,6 +955,8 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
         )
         log.debug("disconnecting client: %s", self._peer_label(client.peer))
         self.hm_protocol.handle_client_disconnected(client)
+        # after the core removed the client, so an answer finds its place free
+        self._answer_liveness(False)
 
     def check_origin(self, origin) -> bool:
         return True
