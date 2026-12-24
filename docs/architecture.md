@@ -98,8 +98,8 @@ masked (e.g. `192.168.1.5/24` is treated as `192.168.1.0/24`).
 ## TLS
 
 When `ssl=true`, the plugin wraps the Tornado listener with
-`ssl_options={"certfile": ..., "keyfile": ...}`. If the key file does not
-exist, `create_self_signed_cert()` generates a 2048-bit RSA self-signed
+`ssl_options={"certfile": ..., "keyfile": ...}`. If neither file
+exists, `create_self_signed_cert()` generates a 2048-bit RSA self-signed
 certificate valid for 10 years. The certificate is written to
 `<cert_dir>/<cert_name>.crt` and the key to `<cert_dir>/<cert_name>.key`.
 

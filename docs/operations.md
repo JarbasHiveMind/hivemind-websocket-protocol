@@ -24,7 +24,9 @@ Default cert location: `~/.local/share/hivemind/hivemind.crt`
 
 Place your cert and key at the configured `cert_dir` / `cert_name` paths
 before starting hivemind-core. The plugin uses whatever files exist; it
-does not regenerate if the files are already present.
+does not regenerate if the files are already present. If only one of the two
+files exists, the listener does not start. The log names both paths, and the
+plugin does not change the file.
 
 ```bash
 # Example: copy certbot output
