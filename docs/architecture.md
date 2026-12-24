@@ -105,6 +105,10 @@ pair. It writes the two files with the suffix `.new` and then renames them, the 
 first. After a start that was killed between the two renames, the next start finishes
 the pair. The lock file stays, and it is safe to delete it when no listener runs.
 
+A file can be a link, for example to a certificate of certbot. When the target of a
+link is missing or cannot be read, the listener stops with an error that names the
+link, and the link stays.
+
 For production, replace the auto-generated files with a properly signed
 certificate. The plugin reads the files on startup and uses whatever is there;
 it does not hot-reload on file change.
