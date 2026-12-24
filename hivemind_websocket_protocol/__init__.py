@@ -507,6 +507,8 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
         hm_protocol (Optional[HiveMindListenerProtocol]): The protocol instance for handling HiveMind messages.
     """
 
+    #: Set when the server asked to disconnect; the close is then pending.
+    _disconnect_asked = False
     hm_protocol = None
     source_ip: Optional[str] = None
     last_pong: Optional[float] = None
@@ -596,6 +598,10 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
         self._handle_inbound_message(message)
 
     def _handle_inbound_message(self, message: str) -> None:
+        if self._disconnect_asked:
+            # A frame that was on its way can fail to decode, and that close
+            # would replace the reason of the pending one.
+            return
         try:
             message = self.client.decode(message)
         except Exception as e:
@@ -801,6 +807,7 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
             self.loop.add_callback(_write)
 
         def do_disconnect(code=1000, reason=""):
+            self._disconnect_asked = True
             self.loop.add_callback(self._close_in_callback, code, reason)
 
         self.client = HiveMindClientConnection(
