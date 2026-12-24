@@ -602,7 +602,6 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
         return name, key
 
     def on_message(self, message: str) -> None:
-        self._answer_liveness(True)
         self._handle_inbound_message(message)
 
     def _handle_inbound_message(self, message: str) -> None:
@@ -610,6 +609,7 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
             # A frame that was on its way can fail to decode, and that close
             # would replace the reason of the pending one.
             return
+        self._answer_liveness(True)
         try:
             message = self.client.decode(message)
         except Exception as e:
@@ -730,7 +730,8 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
 
         Pings the peer and calls ``answer(True)`` on the IOLoop when a pong
         or a complete message arrives. Calls ``answer(False)`` when none arrives in
-        ``timeout`` seconds, or when the connection is closed. ``answer`` is
+        ``timeout`` seconds, or when the connection is closed. What arrives after
+        the server asked to disconnect is no sign of life. ``answer`` is
         called exactly once. Safe to call from any thread.
         """
         self.loop.add_callback(self._ping_for_answer, timeout, answer)
@@ -767,7 +768,8 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
 
     def on_pong(self, data: bytes) -> None:
         self.last_pong = time.monotonic()
-        self._answer_liveness(True)
+        if not self._disconnect_asked:  # else the close answers
+            self._answer_liveness(True)
         client = getattr(self, "client", None)
         if client is not None:
             self.hm_protocol.update_last_seen(client)

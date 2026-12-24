@@ -69,6 +69,7 @@ calls `answer` exactly once, on the IOLoop, so `answer` must not block:
 
 - `answer(True)` on the first pong or complete message from the peer. A message that is still on
   its way does not count.
+  What arrives after the server asked to disconnect the peer does not count either.
 
 - `answer(False)` when nothing arrives in `timeout` + 0.1 seconds, or when the connection is
   closed. A blocked IOLoop makes this answer later.

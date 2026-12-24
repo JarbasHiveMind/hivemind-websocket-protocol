@@ -180,6 +180,28 @@ def test_a_blocked_server_loop_reads_before_it_answers(connect, sign_of_life):
     assert answers.get(timeout=5) is True
 
 
+@pytest.mark.parametrize("late", ["pong", "message"])
+def test_a_refused_connection_that_still_sends_is_not_alive(connect, late):
+    sock, client = connect()
+    handler = client.ask_alive.__self__
+    answers = queue.Queue()
+
+    def refuse_then_receive():
+        client.disconnect(1008, "refused")
+        if late == "pong":
+            handler.on_pong(b"")
+        else:
+            handler.on_message("a frame that was on its way")
+
+    client.ask_alive(NEVER, answers.put)
+    _fence()
+    handler.loop.add_callback(refuse_then_receive)
+    _fence()
+    sock.shutdown()
+
+    assert answers.get(timeout=5) is False
+
+
 def test_an_answer_that_raises_stops_nothing(connect):
     """Each question belongs to another connection, and none of them may close
     the healthy one."""
