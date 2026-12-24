@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.14a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.14a1) (2026-12-24)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.13a2...1.0.14a1)
+
+**Merged pull requests:**
+
+- fix: end the listener when the node calls stop\(\) [\#117](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/117) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.13a2](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/1.0.13a2) (2026-12-24)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/1.0.13a1...1.0.13a2)
@@ -328,10 +336,6 @@
 ## [0.2.0a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.2.0a1) (2026-05-18)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/compare/0.1.0a1...0.2.0a1)
-
-**Merged pull requests:**
-
-- feat: trusted client IP from known proxies \(supersedes \#14\) [\#15](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/pull/15) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [0.1.0a1](https://github.com/JarbasHiveMind/hivemind-websocket-protocol/tree/0.1.0a1) (2026-05-18)
 
