@@ -10,9 +10,11 @@ license = "Apache-2.0"
 authors = [
     { name = "jarbasAi", email = "jarbasai@mailfence.com" }
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
-    "tornado",
+    # before 6.5, a healthy connection closes when ping_timeout < ping_interval;
+    # 6.5.0 and 6.5.1 do not ping at the configured interval
+    "tornado>=6.5.2",
     "hivemind-plugin-manager",
     "poorman-handshake>=2.0.0a1,<3.0.0",
     "hivemind-core",

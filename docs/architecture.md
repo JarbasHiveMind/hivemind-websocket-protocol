@@ -13,6 +13,8 @@ This page is for a developer of this transport or of another one.
 
 `HiveMindWebsocketProtocol` is the `NetworkProtocol` plugin. Its `run()` method blocks. It builds a Tornado application with two routes, `/` and `/_healthz`, and starts the listener on its own event loop. When the listener cannot start, `run()` raises the error.
 
+`HiveMindWebsocketProtocol.stop()` ends `run()`. It closes the port, sends each client a close frame with code `1001`, and gives the clients 2 seconds to answer. Then it closes the connections that remain.
+
 `HiveMindTornadoWebSocket` handles one connection.
 
 ## One connection
@@ -20,7 +22,7 @@ This page is for a developer of this transport or of another one.
 1. `open()` turns off Nagle's algorithm (`TCP_NODELAY`), so a small frame does not wait for the acknowledgement of the frame before it.
 2. `_client_ip()` finds the client address.
 3. `decode_auth()` reads the `authorization` parameter.
-4. The server looks up the key. When it is not there, the server calls `db.sync()` and looks again, so a client that you add while the server runs can connect. All connections share one sync for each second.
+4. The server looks up the key. When it is not there, the server calls `db.sync()` and looks again, so a client that you add while the server runs can connect. All connections share one sync for each second. When a lookup or the sync fails, the server closes with code `1011`. When the key is still missing, it closes with code `1008`.
 5. The server copies the permissions of the client to the connection and calls `hm_protocol.handle_new_client()`.
 6. `on_message()` decodes each frame and calls `hm_protocol.handle_message()`.
 7. `on_close()` calls `hm_protocol.handle_client_disconnected()`.

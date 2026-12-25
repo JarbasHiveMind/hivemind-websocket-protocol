@@ -53,7 +53,7 @@ To change only the listen address, run `hivemind-core set-bind-host <address>`.
 }
 ```
 
-The server reads `<cert_dir>/<cert_name>.crt` and `<cert_dir>/<cert_name>.key` when it starts. When the key file does not exist, the server makes a self-signed RSA certificate of 2048 bits that is valid for 10 years:
+The server reads `<cert_dir>/<cert_name>.crt` and `<cert_dir>/<cert_name>.key` when it starts. When neither file exists, the server makes a self-signed RSA certificate of 2048 bits that is valid for 10 years. When only one of the two files exists, the listener does not start, and the server does not change the file.
 
 ```text
 ... start_listener - INFO - generating self-signed SSL certificate
