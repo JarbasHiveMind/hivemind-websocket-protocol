@@ -8,25 +8,38 @@ The WebSocket transport of hivemind-core: a `NetworkProtocol` plugin with the en
 | :--- | :--- |
 | `hivemind_websocket_protocol/__init__.py` | the plugin and the Tornado handler |
 | `hivemind_websocket_protocol/_client_ip.py` | the client address behind a proxy |
+| `hivemind_websocket_protocol/_self_signed.py` | the self-signed certificate and its lock |
 | `hivemind_websocket_protocol/health.py` | the loopback `/_healthz` probe |
 | `tests/`, `tests/e2e/` | unit tests, and tests against a real hivemind-core (hivescope) |
 | `docs/` | user and developer pages, start at `docs/index.md` |
+| `docs/check_examples.py` | compares the tables in the pages with the source |
 
-## Setup and test
+## Test and lint
 
 ```bash
-uv venv --python 3.11
-uv pip install --prerelease=allow -e ".[test]"
-uv run pytest tests/
+uv venv
+uv pip install --python .venv/bin/python --prerelease=allow -e ".[test]"
+.venv/bin/pytest tests -v          # .github/workflows/build-tests.yml
+uvx ruff check .                   # .github/workflows/lint.yml
+python3 docs/check_examples.py     # run it after a change to a key, default or close code
 ```
 
-The `test` extra sets a floor of `hivescope>=0.8.6a1`. Below it, each end-to-end test fails at handshake setup. Do not lower it.
+The `test` extra sets a floor of `hivescope>=0.8.6a1`. Do not lower it.
 
-## Rules that the code and tests enforce
+## Rules that the tests enforce
+
+- A refused key closes with code `1008` and a reason. A client reads that code as a refused identity and stops.
+- A database fault closes with code `1011`, so the client tries again.
+- The `authorization` value and the password never go to a log.
+- Do not render a message payload for a log when the debug level is off.
+- The server does not replace a certificate or a key of the operator. Only the owner can read a key file that the server writes.
+- A close reason fits in one close frame (123 bytes).
+- `stop()` closes the port and each connection, and `run()` returns.
+
+## Rules for changes
 
 - Do not break a deployed client. The frame format, the `authorization` query parameter and the message flow are the wire.
-- A refused key closes with code 1008 and a reason. A bare close looks like a network fault, and the client retries without end.
 - Admission, receive and disconnect run on one Tornado event loop. Do not block there. Keep log arguments lazy.
-- The credential never goes to a log.
-- This package is Apache-2.0.
 - Do not add a bus message type here.
+- This package is Apache-2.0.
+- Do not edit `version.py`. The release workflows write it.

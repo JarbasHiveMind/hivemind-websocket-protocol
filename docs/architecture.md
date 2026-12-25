@@ -1,9 +1,9 @@
 # Architecture
 <!-- agent-hint
 covers: the classes, the life of one connection, the tests, and how to write a transport plugin
-source: hivemind_websocket_protocol/__init__.py
+source: hivemind_websocket_protocol/__init__.py, hivemind_websocket_protocol/health.py, pyproject.toml
 generated: no
-verify: for f in open on_message on_close decode_auth _client_ip; do grep -q "def $f" hivemind_websocket_protocol/__init__.py || exit 1; grep -q "$f" docs/architecture.md || exit 1; done
+verify: python3 docs/check_examples.py
 see: index.md
 -->
 
@@ -11,23 +11,27 @@ This page is for a developer of this transport or of another one.
 
 ## Classes
 
-`HiveMindWebsocketProtocol` is the `NetworkProtocol` plugin. Its `run()` method blocks. It builds a Tornado application with two routes, `/` and `/_healthz`, and starts the listener on its own event loop. When the listener cannot start, `run()` raises the error.
+`HiveMindWebsocketProtocol` is the `NetworkProtocol` plugin with the entry point name `hivemind-websocket-plugin`. Its `run()` method blocks. It makes an event loop and a Tornado application with two routes, `/` and `/_healthz`. When the listener cannot start, `run()` raises the error.
 
-`HiveMindWebsocketProtocol.stop()` ends `run()`. It closes the port, sends each client a close frame with code `1001`, and gives the clients 2 seconds to answer. Then it closes the connections that remain.
+`stop()` ends `run()`. You can call it from any thread, before `run()`, and more than once. It closes the port and sends each client a close frame with code `1001`. It gives the clients 2 seconds to answer, then closes the connections that remain.
 
-`HiveMindTornadoWebSocket` handles one connection.
+hivemind-core calls `stop()` when it shuts down. hivemind-bus-client connects again after the code `1001`.
+
+`HiveMindTornadoWebSocket` handles one connection. `ClientDatabaseSync` joins the database syncs of all connections.
 
 ## One connection
 
-1. `open()` turns off Nagle's algorithm (`TCP_NODELAY`), so a small frame does not wait for the acknowledgement of the frame before it.
+1. `open()` sets `TCP_NODELAY`, so a small frame does not wait for the acknowledgement of the frame before it.
 2. `_client_ip()` finds the client address.
-3. `decode_auth()` reads the `authorization` parameter.
-4. The server looks up the key. When it is not there, the server calls `db.sync()` and looks again, so a client that you add while the server runs can connect. All connections share one sync for each second. When a lookup or the sync fails, the server closes with code `1011`. When the key is still missing, it closes with code `1008`.
-5. The server copies the permissions of the client to the connection and calls `hm_protocol.handle_new_client()`.
-6. `on_message()` decodes each frame and calls `hm_protocol.handle_message()`.
-7. `on_close()` calls `hm_protocol.handle_client_disconnected()`.
+3. `decode_auth()` reads the `authorization` parameter. A bad value closes with `1008`.
+4. The server looks up the key. When the key is not there, the server calls `db.sync()` and looks again, so a client that you add while the server runs can connect. All connections share one sync for each second.
+5. When a lookup or the sync fails, the server closes with `1011`. When the key is still missing, the server calls `hm_protocol.handle_invalid_key_connected()` and closes with `1008`.
+6. The server copies the permissions of the client to the connection, checks the saved password, and calls `hm_protocol.handle_new_client()`.
+7. `on_message()` decodes each frame and calls `hm_protocol.handle_message()`. A frame that does not decode closes the connection with `1008`. After the server asks for a close, it ignores later frames. When `handle_message()` raises, the transport logs the error and keeps the connection open.
+8. `on_pong()` calls `hm_protocol.update_last_seen()`.
+9. `on_close()` calls `hm_protocol.handle_client_disconnected()`.
 
-All connections share one event loop. A slow call in one of these steps delays every satellite.
+All connections share one event loop. A slow call in one of these steps delays each satellite.
 
 ## Write a transport plugin
 
@@ -49,6 +53,9 @@ class MyProtocol(NetworkProtocol):
 
     def run(self):
         ...  # block and serve
+
+    def stop(self):
+        ...  # make run() return; hivemind-core calls this at shutdown
 ```
 
 Register it in `pyproject.toml`:
@@ -61,9 +68,9 @@ Register it in `pyproject.toml`:
 ## Tests
 
 ```bash
-uv venv --python 3.11
-uv pip install --prerelease=allow -e ".[test]"
-uv run pytest tests/
+uv venv
+uv pip install --python .venv/bin/python --prerelease=allow -e ".[test]"
+.venv/bin/pytest tests
 ```
 
 The tests in `tests/e2e/` run a real hivemind-core in the same process with [hivescope](https://github.com/JarbasHiveMind/hivescope).
