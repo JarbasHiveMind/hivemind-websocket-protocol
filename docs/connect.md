@@ -75,7 +75,7 @@ The script prints the text of a `speak` message that comes back. The agent behin
 
 ## The wire, for other clients
 
-A client opens `ws://host:port/?authorization=<value>`. The value is the base64 form of `name:key`. The name is free text that identifies the program, without a colon. The key is the access key.
+A client opens `ws://host:port/?authorization=<value>`. The value is the standard base64 form of `name:key`. Percent-encode the value for the URL: write each `+` as `%2B`. The name is free text that identifies the program, without a colon. The key is the access key.
 
 The server then sends HELLO and HANDSHAKE, and the two sides run the protocol v3 Noise handshake with the password. A client that cannot run that handshake cannot connect.
 

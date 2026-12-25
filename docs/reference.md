@@ -50,6 +50,8 @@ The transport closes a connection with these codes:
 | 1008 | `invalid message` | A frame did not decode. |
 | 1011 | `client database unavailable` | The server could not read the client database. |
 
+Tornado, the web library below the transport, sends a close code for two more causes. When a pong does not arrive in time, it sends the code `1000` and the reason `ping timed out`. When a message is above 10 MiB, it sends the code `1009` and the reason `message too big`, then drops the connection.
+
 hivemind-core closes connections for its own reasons too. For example, `1013` means that the handshake was not complete in time. The server cuts a long close reason to 123 bytes.
 
 When the server stops, it gives the clients 2 seconds to answer the close frame.

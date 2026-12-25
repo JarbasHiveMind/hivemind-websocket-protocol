@@ -29,7 +29,7 @@ hivemind-core calls `stop()` when it shuts down. hivemind-bus-client connects ag
 6. The server copies the permissions of the client to the connection, checks the saved password, and calls `hm_protocol.handle_new_client()`.
 7. `on_message()` decodes each frame and calls `hm_protocol.handle_message()`. A frame that does not decode closes the connection with `1008`. After the server asks for a close, it ignores later frames. When `handle_message()` raises, the transport logs the error and keeps the connection open.
 8. `on_pong()` calls `hm_protocol.update_last_seen()`.
-9. `on_close()` calls `hm_protocol.handle_client_disconnected()`.
+9. `on_close()` calls `hm_protocol.handle_client_disconnected()`. It does not make this call for a connection that step 3 refused, because that connection has no client object.
 
 All connections share one event loop. A slow call in one of these steps delays each satellite.
 
