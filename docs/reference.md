@@ -47,8 +47,10 @@ The transport closes a connection with these codes:
 | 1008 | `invalid authorization` | The `authorization` parameter is missing or is not base64 of `name:key`. |
 | 1008 | `invalid api key` | The database has no client with this key. |
 | 1008 | `password below strength policy` | The saved password of the client is too weak. |
-| 1008 | `invalid message` | A frame did not decode. |
+| 1008 | `invalid message` | hivemind-core refused a frame. |
 | 1011 | `client database unavailable` | The server could not read the client database. |
+
+hivemind-core refuses a frame that is not a valid Noise message, and a cleartext message other than HELLO or HANDSHAKE. It also refuses a malformed frame before the Noise session exists, and a malformed HELLO or HANDSHAKE at any time. It drops each other malformed message in an established session, and the connection stays open.
 
 Tornado, the web library below the transport, sends a close code for two more causes. When a pong does not arrive in time, it sends the code `1000` and the reason `ping timed out`. When a message is above 10 MiB, it sends the code `1009` and the reason `message too big`, then drops the connection.
 

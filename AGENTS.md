@@ -30,7 +30,7 @@ The `test` extra sets a floor of `hivescope>=0.8.6a1`. Do not lower it.
 
 - A refused key closes with code `1008` and a reason. A client reads that code as a refused identity and stops.
 - A database fault closes with code `1011`, so the client tries again.
-- The `authorization` value and the password never go to a log.
+- The transport does not log the `authorization` value of a request to `/`, or a password.
 - Do not render a message payload for a log when the debug level is off.
 - The server does not replace a certificate or a key of the operator. Only the owner can read a key file that the server writes.
 - A close reason fits in one close frame (123 bytes).

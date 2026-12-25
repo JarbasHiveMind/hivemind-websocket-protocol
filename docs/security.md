@@ -19,7 +19,7 @@ This page states what protects the link and where the protection stops.
 
 The access key is an identifier, like a user name. The password is the secret. The URL holds the access key, not the password.
 
-The request log and the uncaught error log of the transport hold the path without the query string. A reverse proxy can write the full URL to its access log.
+For a request to the WebSocket path `/`, the request log and the uncaught error log of the transport hold the path without the query string. A reverse proxy can write the full URL to its access log.
 
 ## Weak passwords
 
